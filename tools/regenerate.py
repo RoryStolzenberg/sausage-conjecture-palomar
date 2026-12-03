@@ -16,12 +16,17 @@ For 8 <= D <= 41 this writes, under DIR (default: the repository's `Certificates
 
 The grid size J of each row, and the simplex cell of the rows that need one, are the table
 `data/dp_rows.tsv`. The certificate modules above are arranged in `--chains` build chains (default
-3; see `leanfile.py`): in the order Gamma3All, PhiLow, MidFW, the families by J, the rows by k, each
-module imports the one `--chains` places before it, so that at most that many compile at once.
+3; see `leanfile.py`): in the order Gamma3All, PhiLow, MidFW, the families by J, the simplex modules
+(d <= 13: per cell, in the order of the rows that name it, the SimplexData modules, then the
+SimplexChk modules, then the cell's `_glue`), the rows by k, each module imports the one `--chains`
+places before it, so that at most that many compile at once. That order lists every module after
+the modules it imports, so every chain import points backward in it and no import cycle can arise;
+after writing, `check_chains` re-reads the written files and refuses on a cycle, on a certificate
+module outside the chains, or on a chained module without its chain import.
 `--clean` first deletes every `.lean` file under DIR, so that DIR holds exactly the certificates
 of D. The command is deterministic: run twice, it writes the same bytes.
 """
-import argparse, glob, hashlib, os, sys, time
+import argparse, glob, hashlib, os, re, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -29,6 +34,7 @@ import leanfile  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 ROWS = os.path.join(HERE, "data", "dp_rows.tsv")
+CELL = re.compile(r"D(\d+)P(\d+)M(\d+)$")
 
 
 def content_hash():
@@ -76,6 +82,87 @@ def emit_dispatch(d, rows, out):
     return leanfile.write_module(os.path.join(out, "MidRow", "DispD%d.lean" % d), "\n".join(s))
 
 
+def simplex_modules(rows):
+    """The simplex modules of the rows `rows`, in an order that lists every module after the ones it
+    imports: per cell (in the order of the rows that name it) the SimplexData modules `_trig`,
+    `_L0` .. `_L<p-1>`, then the SimplexChk modules `_trig`, `_L0` .. `_L<p-1>` (`_L<j>` imports the
+    data of levels j and j + 1), then `_glue`, which imports them all. The names are those
+    `simplexgen.emit_tables` writes; `check_chains` refuses if the two ever disagree."""
+    cells = []
+    for _, _, cell in rows:
+        if cell is not None and cell not in cells:
+            cells.append(cell)
+    out = []
+    for cell in cells:
+        m = CELL.match(cell)
+        if not m:
+            raise SystemExit("REFUSED: unexpected simplex cell name %r" % cell)
+        levels = ["L%d" % j for j in range(int(m.group(2)))]
+        out += ["SimplexData.%s_%s" % (cell, x) for x in ["trig"] + levels]
+        out += ["SimplexChk.%s_%s" % (cell, x) for x in ["trig"] + levels + ["glue"]]
+    return out
+
+
+def find_cycle(graph):
+    """The modules of `graph` (module -> imported modules) that lie on or behind an import cycle,
+    sorted, or None if the imports are acyclic (Kahn's algorithm on the modules of `graph`)."""
+    indeg = {v: 0 for v in graph}
+    for v in graph:
+        for w in set(graph[v]):
+            if w in indeg:
+                indeg[w] += 1
+    todo = [v for v in sorted(graph) if indeg[v] == 0]
+    seen = 0
+    while todo:
+        v = todo.pop()
+        seen += 1
+        for w in set(graph[v]):
+            if w in indeg:
+                indeg[w] -= 1
+                if indeg[w] == 0:
+                    todo.append(w)
+    return None if seen == len(graph) else sorted(v for v in graph if indeg[v] > 0)
+
+
+def check_chains(order, written):
+    """Re-read the written modules and refuse unless (1) their imports, chain imports included, have
+    no cycle, (2) every module of `order` was written, and every written certificate module is in `order`, except the dispatch and the part
+    modules `<row>_p<g>`, which the chain of their row orders, and (3) every chained module, or the
+    first part of a row emitted in parts, imports its chain predecessor. Before that, the cycle test
+    is run on the same graph with one existing import reversed, and must find that cycle."""
+    graph, names = {}, {}
+    for p in written:
+        m = leanfile.module_name(p)
+        names[m] = p
+        with open(p, encoding="utf-8") as f:
+            graph[m] = [ln.split()[-1] for ln in f.read().split("\n@[expose]")[0].split("\n")
+                        if ln.startswith(("import ", "public import "))]
+    edge = next((v, w) for v in sorted(graph) for w in graph[v] if w in graph)
+    plant = {m: list(v) for m, v in graph.items()}
+    plant[edge[1]].append(edge[0])          # the reverse of an existing import: a cycle
+    planted = find_cycle(plant)
+    if not planted or not {edge[0], edge[1]} <= set(planted):
+        raise SystemExit("REFUSED: the cycle test missed the planted cycle %s <-> %s" % edge)
+    cyc = find_cycle(graph)
+    if cyc:
+        raise SystemExit("REFUSED: an import cycle among %s" % ", ".join(cyc))
+    absent = [m for m in order if m not in graph]
+    if absent:
+        raise SystemExit("REFUSED: chained modules that were not written: %s" % ", ".join(absent))
+    pos = set(order)
+    loose = [m for m in names if m not in pos and not m.startswith("MidRow.DispD")
+             and not (re.search(r"_p\d+$", m) and m.rsplit("_p", 1)[0] in pos)]
+    if loose:
+        raise SystemExit("REFUSED: certificate modules outside the build chains: %s" % ", ".join(sorted(loose)))
+    missing = [m for m, pred in leanfile.CHAIN.items()
+               if pred not in graph.get(m + "_p0" if m + "_p0" in graph else m, [])]
+    if missing:
+        raise SystemExit("REFUSED: chained modules without their chain import: %s" % ", ".join(sorted(missing)))
+    print("CHAINS OK modules=%d chained=%d (simplex %d) imports=%d acyclic; planted cycle %s <-> %s found"
+          % (len(graph), len(leanfile.CHAIN), sum(m.startswith("Simplex") for m in leanfile.CHAIN),
+             sum(len(v) for v in graph.values()), edge[0], edge[1]), file=sys.stderr)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--dim", type=int, required=True)
@@ -93,6 +180,7 @@ def main():
     rows = dp_rows(d)
     order = (["Gamma3All.D%d" % d, "PhiLow.D%d" % d, "MidFW.D%d" % d]
              + ["MidFam.D%d_J%d" % (d, J) for J in sorted(set(J for _, J, _ in rows))]
+             + simplex_modules(rows)
              + ["MidRow.R_D%d_J%d_K%d" % (d, J, k) for k, J, _ in rows])
     if a.chains < 1:
         raise SystemExit("REFUSED: --chains must be at least 1")
@@ -116,6 +204,7 @@ def main():
         written += simplex_regen.regenerate(d, simplex, out)
     written.append(emit_dispatch(d, rows, out))
     written = sorted(set(written) | set(dpmid.WRITTEN))
+    check_chains(order, written)
     for p in written:
         print("wrote", os.path.relpath(p, ROOT))
     print("REGENERATE OK d=%d files=%d rows=%d" % (d, len(written), len(rows)), file=sys.stderr)
