@@ -69,12 +69,13 @@ byte, in about 10 s.
 
 `FixedDim/Spine.lean` is written for any dimension `D ≥ 8`, and the generators cover
 `8 ≤ d ≤ 41`; `Dim.lean` sets `D` and imports the certificates of that dimension. To build the
-proof at another `d` in that range:
+proof at another `d` in that range, run
 
-1. replace every 24 in `Dim.lean` by the new dimension;
-2. replace 24 by the new dimension in the hypothesis `d = 24` of the two statements in
-   `Challenge.lean` and of the two in `Solution.lean`;
-3. run `python3 tools/regenerate.py --dim <d> --clean`, then `lake build`.
+    python3 tools/set_dim.py --dim <d>
+    lake build
+
+The first command sets `d` in `Dim.lean`, `Challenge.lean`, `Solution.lean`, this file and
+`formalization.yaml`, and runs `tools/regenerate.py --dim <d> --clean`.
 
 `tools/regenerate.py` completes at every `d` in the range. We built the proof in this way at
 `d = 8`, 14 and 39; these builds are not part of this entry. Generation takes 10–30 s and under

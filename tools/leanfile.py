@@ -10,8 +10,9 @@ certificate modules need several GB of memory each. `regenerate.py` therefore ar
 dimension-specific certificate modules in a few chains (`CHAIN`: module -> the module before it in
 its chain), and `write_module` adds to each module an import of its predecessor, so that at most
 as many certificate modules compile at once as there are chains. Such an import only orders the
-build: nothing from the imported module is used. A row emitted in parts takes the import on its
-first part (`<row>_p0`), so the whole row comes after its predecessor.
+build: nothing from the imported module is used. A module that already imports its predecessor
+gets no second import. A row emitted in parts takes the import on its first part (`<row>_p0`),
+so the whole row comes after its predecessor.
 """
 import os
 
@@ -48,6 +49,8 @@ def as_module(text, after=None):
         i += 1
     if not imports:
         raise ValueError("a generated file must start with its imports")
+    if after in imports:
+        after = None        # the module's own import of `after` already orders the build
     head = ["module", ""] + ["public import %s" % m for m in imports]
     if after is not None:
         head += ["import %s" % after]
