@@ -1,0 +1,54 @@
+name = "SausageLean"
+version = "0.1.0"
+keywords = ["math"]
+defaultTargets = ["Challenge", "Solution"]
+
+[leanOptions]
+pp.unicode.fun = true # pretty-prints `fun a ↦ b`
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
+weak.linter.style.header = false
+maxSynthPendingDepth = 3
+# Lean core option: `private` declarations may be used in exposed public definitions. It changes
+# visibility checking only, not any declaration the kernel checks.
+backward.privateInPublic = true
+weak.backward.privateInPublic.warn = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0-rc3"
+
+# The proof development: geometry, analysis and the verified checkers.
+[[lean_lib]]
+name = "SausageLean"
+
+# Generated certificate data and their kernel checks (`decide +kernel`), written by
+# `tools/regenerate.py`. The families `SimplexChk` and `SimplexData` occur only in dimensions
+# `d ≤ 13`.
+[[lean_lib]]
+name = "Certificates"
+srcDir = "Certificates"
+roots = []
+globs = ["Gamma3All.+", "MidFW.+", "MidFam.+", "MidRow.+", "PhiLow.+", "SimplexChk.+",
+  "SimplexData.+"]
+
+# The dimension, and the imports of its certificates.
+[[lean_lib]]
+name = "Dim"
+roots = ["Dim"]
+
+# The assembly at the dimension of `Dim.lean`, and the statement definitions shared with
+# `Challenge.lean`.
+[[lean_lib]]
+name = "FixedDim"
+roots = []
+globs = ["FixedDim.+"]
+
+[[lean_lib]]
+name = "Challenge"
+roots = ["Challenge"]
+
+[[lean_lib]]
+name = "Solution"
+roots = ["Solution"]

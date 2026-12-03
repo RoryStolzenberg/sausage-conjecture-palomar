@@ -1,0 +1,139 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Fejes Tóth's sausage conjecture in dimension 24"
+  description: >-
+    A Lean 4 and Mathlib proof of L. Fejes Tóth's sausage conjecture in dimension 24, with the
+    equality case. For every set C of n ≥ 1 points in R^24 at mutual distances at least 2
+    (the centers of a packing of unit balls), the volume of conv C + B^24 is at least
+    2(n − 1)κ_23 + κ_24, where κ_m is the volume of the m-dimensional unit ball; equality holds
+    if and only if the points are equally spaced on a line at distance 2 (a sausage). Betke and
+    Henk proved the conjecture, in its inequality form, for d ≥ 42 (1998); Chun, in joint work
+    with Henk, proved it with its equality case for d ≥ 40 (2026). The proof combines analytic
+    estimates on the cells of the packing with numerical certificates for dimension 24 that are
+    checked in the Lean kernel by decide. Other dimensions are not part of this entry.
+    The mathematics and the Lean code were produced by AI systems and have not been refereed.
+  authors:
+    - "Rory Stolzenberg"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Rory Stolzenberg"
+
+classification:
+  arxiv: ["math.MG"]
+  msc2020: ["52C17", "52A40"]
+
+sources:
+  - title: "The sausage conjecture in dimension 24, with its equality case"
+    type: original-proof
+    relationship: other
+  - title: "Research problem 13"
+    authors: ["L. Fejes Tóth"]
+    type: paper
+    id: "doi:10.1007/BF02018822"
+    location: "Period. Math. Hungar. 6 (1975) 197–199"
+    relationship: background
+    note: "States the sausage conjecture for d ≥ 5, with its equality case. The bound is printed there as 2kκ_{d−1} + κ_d for k balls, while the sausage of k balls has volume 2(k − 1)κ_{d−1} + κ_d (Betke and Henk 1998, p. 199)."
+  - title: "Slices of L. Fejes Tóth's sausage conjecture"
+    authors: ["U. Betke", "P. Gritzmann", "J. M. Wills"]
+    type: paper
+    id: "doi:10.1112/S0025579300012286"
+    location: "Mathematika 29 (1982) 194–201"
+    relationship: background
+    note: "Proves the sausage conjecture, with its equality case, when the centers span an affine subspace of dimension at most (7/12)(d − 1)."
+  - title: "Über L. Fejes Tóths Wurstvermutung in kleinen Dimensionen"
+    authors: ["U. Betke", "P. Gritzmann"]
+    type: paper
+    id: "doi:10.1007/BF01958027"
+    location: "Acta Math. Hungar. 43 (1984) 299–307"
+    relationship: background
+    note: "Proves the sausage conjecture, with its equality case, when the centers span an affine subspace of dimension at most min{9, d − 1}."
+  - title: "Finite packings of spheres"
+    authors: ["U. Betke", "M. Henk"]
+    type: paper
+    id: "doi:10.1007/PL00009341"
+    location: "Discrete Comput. Geom. 19 (1998) 197–227"
+    relationship: background
+    note: "Proves the sausage conjecture, in its inequality form, for d ≥ 42."
+  - title: "Packings, sausages and catastrophes"
+    authors: ["M. Henk", "J. M. Wills"]
+    type: paper
+    id: "doi:10.1007/s13366-020-00502-x"
+    location: "Beitr. Algebra Geom. 62 (2021) 265–280"
+    relationship: background
+    note: "A survey of finite packings of balls, the sausage conjecture and the sausage catastrophe."
+  - title: "On finite sphere packings and coverings"
+    authors: ["J. H. Chun"]
+    type: other
+    id: "doi:10.14279/depositonce-25312"
+    location: "Doctoral thesis, Technische Universität Berlin, 2026"
+    relationship: background
+    note: "Proves the sausage conjecture with its equality case for d ≥ 40, in joint work with M. Henk."
+
+related_formalizations: []
+
+status:
+  scope: >-
+    Proves the sausage inequality and its equality case in dimension d = 24 only, stated with
+    the hypothesis d = 24. Other dimensions are not proved in this entry. The comparator
+    statements use Lebesgue measure on EuclideanSpace ℝ (Fin d) as a real number
+    (volume.real); the body conv C + B^d is compact, so its measure is finite.
+  # Counts exclude the two deliberate sorry statements of Challenge.lean.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: agent
+      models:
+        - "Claude Fable 5"
+        - "Claude Fable 5.1"
+        - "Claude Opus 5"
+        - "Claude Opus 5.5"
+        - "minor use of other Claude models"
+      framework: "Claude Code"
+      tool_setup: >-
+        Multi-agent sessions in Claude Code on one local workstation, with Lean 4, Lake and Mathlib,
+        Python certificate generators, and Lean's kernel as the checker; Palomar replays the proofs
+        through NanoDa and attempts con-ron.
+      cost:
+        wall_time: "about three months (late July to late October 2026) for the proof and its formalization"
+        spend_usd: "Part of a Claude Max 20x subscription ($200/month) over about three months; about $29,000 at API list prices for the whole project (estimated from session logs)"
+        hardware: "one local workstation"
+  spend_usd: "Part of a Claude Max 20x subscription ($200/month) over about three months; about $29,000 at API list prices for the whole project (estimated from session logs)"
+  notes: >-
+    The mathematics, the Lean code, the certificate generators and the text were produced by the
+    AI systems listed above, under the direction of Rory Stolzenberg, who is responsible for this
+    entry but did not check the mathematics or the Lean proofs line by line. No human
+    mathematician has reviewed the proof.
+
+fidelity:
+  divergences: >-
+    None known. The dimension is a hypothesis d = 24 on a general d, and the centers form a finite
+    set, so the n = |C| centers are distinct, as the centers of non-overlapping balls must be.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "AI agents (Claude Opus and Claude Fable) in sessions separate from the authoring ones"
+  notes: >-
+    The full formalization's components were read for correctness by AI agents other than the
+    ones that wrote them. No human mathematician has refereed the proof or the formalization.
+
+alignment:
+  namespace: "Standalone.Challenge"
+  statements:
+    - source: "Fejes Tóth (1975), the sausage inequality, at d = 24"
+      lean: "Standalone.Challenge.sausage_inequality"
+      module: "Challenge"
+      status: "proved"
+      note: "The inequality vol(conv C + B^d) ≥ 2(n − 1)κ_{d−1} + κ_d with d = 24 and n = |C| ≥ 1."
+    - source: "Fejes Tóth (1975), the equality case, at d = 24"
+      lean: "Standalone.Challenge.sausage_equality_iff"
+      module: "Challenge"
+      status: "proved"
+      note: "Equality holds if and only if C is a sausage; a single ball counts as a sausage."
+
+acknowledgements: "Lean 4, Mathlib, Comparator, NanoDa."
